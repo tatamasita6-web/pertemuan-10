@@ -10,6 +10,7 @@ $kategori = mysqli_query(
 $error = '';
 
 $nama = trim($_POST['nama_produk'] ?? '');
+$merk = trim($_POST['merk'] ?? '');
 $hargaInput = $_POST['harga'] ?? '';
 $stokInput = $_POST['stok'] ?? '';
 $kategoriInput = $_POST['id_kategori'] ?? '';
@@ -22,6 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (
         $nama === '' ||
+        $merk === '' ||
         $harga === false || $harga <= 0 ||
         $stok === false || $stok < 0 ||
         $idKategori === false || $idKategori < 1
@@ -45,18 +47,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
 
             $sql = 'INSERT INTO produk
-                    (id_kategori, nama_produk, harga, stok)
-                    VALUES (?, ?, ?, ?)';
+                    (id_kategori, nama_produk, harga, stok, merk)
+                    VALUES (?, ?, ?, ?, ?)';
 
             $stmt = mysqli_prepare($koneksi, $sql);
 
             mysqli_stmt_bind_param(
                 $stmt,
-                'isdi',
+                'isdis',
                 $idKategori,
                 $nama,
                 $harga,
-                $stok
+                $stok,
+                $merk
             );
 
             mysqli_stmt_execute($stmt);
@@ -203,6 +206,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 name="nama_produk"
                 placeholder="Masukkan nama produk"
                 value="<?= e($nama) ?>"
+                required
+            >
+        </div>
+        <div class="form-group">
+            <label>Merk</label>
+            <input
+                type="text"
+                name="merk"
+                placeholder="Masukkan nama produk"
+                value="<?= e($merk) ?>"
                 required
             >
         </div>

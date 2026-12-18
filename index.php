@@ -2,13 +2,52 @@
 <?php
 require 'koneksi.php';
 
-$sql = 'SELECT p.id_produk, p.nama_produk, p.harga, p.stok,
-               k.nama_kategori
+// Mengatur jumlah data per halaman
+$batas = 5;
+
+// Mengambil nomor halaman dari URL
+$halaman = isset($_GET['halaman'])
+    ? (int) $_GET['halaman']
+    : 1;
+
+if ($halaman < 1) {
+    $halaman = 1;
+}
+
+// Menghitung jumlah seluruh produk
+$queryJumlah = mysqli_query(
+    $koneksi,
+    "SELECT COUNT(*) AS total FROM produk"
+);
+
+$dataJumlah = mysqli_fetch_assoc($queryJumlah);
+$totalData = (int) $dataJumlah['total'];
+
+// Menghitung jumlah halaman
+$totalHalaman = (int) ceil($totalData / $batas);
+
+// Membatasi halaman agar tidak melebihi jumlah halaman
+if ($totalHalaman > 0 && $halaman > $totalHalaman) {
+    $halaman = $totalHalaman;
+}
+
+// Menghitung posisi awal data
+$posisi = ($halaman - 1) * $batas;
+
+// Mengambil data produk sesuai halaman
+$sql = "SELECT p.id_produk, p.nama_produk, p.merk,
+               p.harga, p.stok, k.nama_kategori
         FROM produk AS p
-        INNER JOIN kategori AS k ON k.id_kategori = p.id_kategori
-        ORDER BY p.id_produk';
+        INNER JOIN kategori AS k
+        ON k.id_kategori = p.id_kategori
+        ORDER BY p.id_produk
+        LIMIT $posisi, $batas";
 
 $hasil = mysqli_query($koneksi, $sql);
+
+if (!$hasil) {
+    die("Query gagal: " . mysqli_error($koneksi));
+}
 ?>
 
 <!DOCTYPE html>
@@ -120,6 +159,10 @@ $hasil = mysqli_query($koneksi, $sql);
             gap: 8px;
         }
 
+        .aksi form {
+            margin: 0;
+        }
+
         .btn-edit {
             background: #f59e0b;
             color: white;
@@ -153,8 +196,49 @@ $hasil = mysqli_query($koneksi, $sql);
             color: #64748b;
         }
 
-        .footer {
+        .info {
             margin-top: 20px;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 7px;
+            margin-top: 25px;
+            flex-wrap: wrap;
+        }
+
+        .pagination a,
+        .pagination span {
+            text-decoration: none;
+            padding: 9px 14px;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            color: #334155;
+            font-size: 14px;
+        }
+
+        .pagination a:hover {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .pagination .aktif {
+            background: #2563eb;
+            color: white;
+            border-color: #2563eb;
+        }
+
+        .pagination .disabled {
+            color: #94a3b8;
+            background: #f1f5f9;
+        }
+
+        .footer {
+            margin-top: 25px;
             color: #94a3b8;
             font-size: 12px;
             text-align: center;
@@ -197,6 +281,7 @@ $hasil = mysqli_query($koneksi, $sql);
             <tr>
                 <th>No.</th>
                 <th>Nama Produk</th>
+                <th>Merk</th>
                 <th>Kategori</th>
                 <th>Harga</th>
                 <th>Stok</th>
@@ -204,9 +289,11 @@ $hasil = mysqli_query($koneksi, $sql);
             </tr>
 
             <?php if (mysqli_num_rows($hasil) > 0): ?>
-                <?php $no = 1; ?>
+
+                <?php $no = $posisi + 1; ?>
 
                 <?php while ($baris = mysqli_fetch_assoc($hasil)): ?>
+
                 <tr>
                     <td><?= $no++ ?></td>
 
@@ -214,10 +301,16 @@ $hasil = mysqli_query($koneksi, $sql);
                         <strong><?= e($baris['nama_produk']) ?></strong>
                     </td>
 
+                    <td>
+                        <strong><?= e($baris['merk']) ?></strong>
+                    </td>
+
                     <td><?= e($baris['nama_kategori']) ?></td>
 
                     <td class="harga">
-                        Rp <?= e(number_format((float) $baris['harga'], 0, ',', '.')) ?>
+                        Rp <?= e(number_format(
+                            (float) $baris['harga'], 0, ',', '.'
+                        )) ?>
                     </td>
 
                     <td>
@@ -228,6 +321,7 @@ $hasil = mysqli_query($koneksi, $sql);
 
                     <td>
                         <div class="aksi">
+
                             <a class="btn-edit"
                                href="edit.php?id=<?= e($baris['id_produk']) ?>">
                                 Edit
@@ -242,22 +336,75 @@ $hasil = mysqli_query($koneksi, $sql);
                                 <button type="submit" class="btn-hapus">
                                     Hapus
                                 </button>
+
                             </form>
                         </div>
                     </td>
                 </tr>
+
                 <?php endwhile; ?>
 
             <?php else: ?>
+
                 <tr>
-                    <td colspan="6" class="kosong">
+                    <td colspan="7" class="kosong">
                         Belum ada data produk.
                     </td>
                 </tr>
+
             <?php endif; ?>
 
         </table>
     </div>
+
+    <div class="info">
+        Menampilkan
+        <?= $totalData > 0 ? $posisi + 1 : 0 ?>
+        -
+        <?= min($posisi + $batas, $totalData) ?>
+        dari <?= $totalData ?> produk.
+    </div>
+
+    <?php if ($totalHalaman > 1): ?>
+
+    <div class="pagination">
+
+        <?php if ($halaman > 1): ?>
+            <a href="?halaman=<?= $halaman - 1 ?>">
+                &laquo; Previous
+            </a>
+        <?php else: ?>
+            <span class="disabled">&laquo; Previous</span>
+        <?php endif; ?>
+
+        <?php for ($i = 1; $i <= $totalHalaman; $i++): ?>
+
+            <?php if ($i == $halaman): ?>
+                <span class="aktif"><?= $i ?></span>
+            <?php else: ?>
+                <a href="?halaman=<?= $i ?>">
+                    <?= $i ?>
+                </a>
+            <?php endif; ?>
+
+        <?php endfor; ?>
+
+        <?php if ($halaman < $totalHalaman): ?>
+            <a href="?halaman=<?= $halaman + 1 ?>">
+                Next &raquo;
+            </a>
+        <?php else: ?>
+            <span class="disabled">Next &raquo;</span>
+        <?php endif; ?>
+
+    </div>
+
+    <?php endif; ?>
+
+    <div class="footer">
+        Praktikum Pemrograman Web I - Pertemuan 10
+    </div>
+
 </div>
 
 </body>
